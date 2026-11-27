@@ -1,0 +1,55 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Log in{% endblock %}
+
+{% block extra_style %}
+    .auth { max-width: 420px; margin: 30px auto; }
+    .auth p { margin: 0 0 14px; }
+    .auth input { width: 100%; margin-top: 4px; }
+    .auth button { width: 100%; }
+    .error { color: var(--bad); font-weight: 500; }
+    .demo { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .demo h2 { font-size: 1rem; margin-bottom: 8px; }
+    .demo table { background: transparent; }
+    .demo td, .demo th { padding: 6px 4px; font-size: .9rem; }
+    .demo button { width: auto; padding: 4px 10px; font-size: .85rem; }
+{% endblock %}
+
+{% block content %}
+<div class="auth panel">
+    <h1>Log in</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/login/">
+        {% csrf_token %}
+        <p><label for="email">Email</label><input id="email" type="email" name="email" required autofocus></p>
+        <p><label for="password">Password</label><input id="password" type="password" name="password" required></p>
+        <button type="submit">Log in</button>
+    </form>
+    <p class="muted" style="margin-top: 16px;">No account? <a href="/register/">Register</a></p>
+
+    <div class="demo">
+        <h2>Demo accounts</h2>
+        <p class="muted" style="font-size: .9rem;">Password for all three: <strong>demo1234</strong></p>
+        <table>
+            <tr><th>Role</th><th>Email</th><th></th></tr>
+            <tr><td>Customer</td><td>customer@gmail.com</td>
+                <td><button class="quiet" type="button" data-email="customer@gmail.com">Use</button></td></tr>
+            <tr><td>Seller</td><td>seller@gmail.com</td>
+                <td><button class="quiet" type="button" data-email="seller@gmail.com">Use</button></td></tr>
+            <tr><td>Admin</td><td>admin@gmail.com</td>
+                <td><button class="quiet" type="button" data-email="admin@gmail.com">Use</button></td></tr>
+        </table>
+    </div>
+</div>
+
+<script>
+    // "Use" fills in the demo email and password; the user still clicks Log in.
+    document.querySelectorAll('.demo button[data-email]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('email').value = b.dataset.email;
+            document.getElementById('password').value = 'demo1234';
+            document.getElementById('password').focus();
+        });
+    });
+</script>
+{% endblock %}

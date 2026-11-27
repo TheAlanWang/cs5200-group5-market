@@ -1,0 +1,158 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}My stores{% endblock %}
+{% block nav_seller %}current{% endblock %}
+
+{% block extra_style %}
+    .store { margin-bottom: 32px; }
+    .store-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 16px; }
+    .store-head h2 { margin: 0; }
+    .store h3 { margin-top: 22px; }
+    .edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .edit input { width: 6.5em; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .add input[name=product_name] { flex: 1; min-width: 180px; }
+    .add input[name=price], .add input[name=stock_quantity] { width: 7em; }
+    .store-desc { color: var(--ink-soft); margin: -8px 0 12px; }
+    .store-edit { margin: 0 0 8px; }
+    .store-edit summary { cursor: pointer; font-weight: 500; color: var(--ink-soft); }
+    .store-edit form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .store-edit input[name=store_name] { width: 14em; }
+    .store-edit input[name=description] { flex: 1; min-width: 220px; }
+    .store-head form { margin-left: auto; }
+    .open-store { margin-bottom: 28px; }
+    .open-store form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .open-store input[name=store_name] { width: 14em; }
+    .open-store input[name=description] { flex: 1; min-width: 220px; }
+{% endblock %}
+
+{% block content %}
+<h1>My stores</h1>
+
+<section class="open-store panel">
+    <h2 style="font-size: 1.2rem;">Open a new store</h2>
+    <form method="post" action="/seller/store/add/">
+        {% csrf_token %}
+        <input type="text" name="store_name" placeholder="Store name" maxlength="100" required aria-label="Store name">
+        <input type="text" name="description" placeholder="What does it sell? (optional)" maxlength="500" aria-label="Description">
+        <button type="submit">Open store</button>
+    </form>
+</section>
+
+{% for store, products, orders in store_rows %}
+<section class="store">
+    <div class="store-head">
+        <h2>{{ store.1 }}</h2>
+        <span class="status {{ store.2 }}">{% if store.2 == 'active' %}open{% else %}closed{% endif %}</span>
+        <form method="post" action="/seller/store/toggle/">
+            {% csrf_token %}
+            <input type="hidden" name="store_id" value="{{ store.0 }}">
+            {% if store.2 == 'active' %}
+                <button class="danger" type="submit">Close store</button>
+            {% else %}
+                <button class="quiet" type="submit">Reopen store</button>
+            {% endif %}
+        </form>
+    </div>
+    {% if store.3 %}<p class="store-desc">{{ store.3 }}</p>{% endif %}
+    {% if store.2 != 'active' %}<p class="store-desc">This store is closed. Customers cannot see its products or check out items from it.</p>{% endif %}
+
+    <details class="store-edit">
+        <summary>Edit name and description</summary>
+        <form method="post" action="/seller/store/update/">
+            {% csrf_token %}
+            <input type="hidden" name="store_id" value="{{ store.0 }}">
+            <input type="text" name="store_name" value="{{ store.1 }}" maxlength="100" required aria-label="Store name">
+            <input type="text" name="description" value="{{ store.3|default:'' }}" maxlength="500" placeholder="Description (optional)" aria-label="Description">
+            <button class="quiet" type="submit">Save store</button>
+        </form>
+    </details>
+
+    <h3>Products</h3>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Product</th><th>Price and stock</th><th>Status</th><th></th></tr>
+            {% for p in products %}
+            <tr>
+                <td>{{ p.1 }}</td>
+                <td>
+                    <form class="edit" method="post" action="/seller/product/update/">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ p.0 }}">
+                        $<input type="text" name="price" value="{{ p.2 }}" aria-label="Price of {{ p.1 }}">
+                        <input type="text" name="stock_quantity" value="{{ p.3 }}" aria-label="Stock of {{ p.1 }}">
+                        <button class="quiet" type="submit">Save</button>
+                    </form>
+                </td>
+                <td><span class="status {{ p.4 }}">{{ p.4 }}</span></td>
+                <td>
+                    <div class="actions">
+                        <form method="post" action="/seller/product/toggle/">
+                            {% csrf_token %}
+                            <input type="hidden" name="product_id" value="{{ p.0 }}">
+                            <button class="quiet" type="submit">{% if p.4 == 'active' %}Deactivate{% else %}Activate{% endif %}</button>
+                        </form>
+                        <form method="post" action="/seller/product/delete/">
+                            {% csrf_token %}
+                            <input type="hidden" name="product_id" value="{{ p.0 }}">
+                            <button class="danger" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="muted">No products yet. Add the first one below.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <form class="add" method="post" action="/seller/product/add/">
+        {% csrf_token %}
+        <input type="hidden" name="store_id" value="{{ store.0 }}">
+        <input type="text" name="product_name" placeholder="New product name" required aria-label="New product name">
+        <input type="text" name="price" placeholder="Price" required aria-label="Price">
+        <input type="text" name="stock_quantity" placeholder="Stock" required aria-label="Stock">
+        <button type="submit">Add product</button>
+    </form>
+
+    <h3>Orders</h3>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Order</th><th>Date</th><th>Customer</th><th>Ship to</th>
+                <th class="num">Items</th><th class="num">Total</th><th>Status</th><th></th></tr>
+            {% for o in orders %}
+            <tr>
+                <td>#{{ o.0 }}</td>
+                <td>{{ o.1|date:"M j, H:i" }}</td>
+                <td>{{ o.2 }}</td>
+                <td>{{ o.3 }}</td>
+                <td class="num">{{ o.4 }}</td>
+                <td class="num">${{ o.5 }}</td>
+                <td><span class="status {{ o.6 }}">{{ o.6 }}</span></td>
+                <td>
+                    {% if o.6 == 'Placed' or o.6 == 'Shipped' %}
+                    <form method="post" action="/seller/order/status/">
+                        {% csrf_token %}
+                        <input type="hidden" name="order_id" value="{{ o.0 }}">
+                        {% if o.6 == 'Placed' %}
+                            <input type="hidden" name="status" value="Shipped">
+                            <button class="quiet" type="submit">Mark shipped</button>
+                        {% else %}
+                            <input type="hidden" name="status" value="Delivered">
+                            <button class="quiet" type="submit">Mark delivered</button>
+                        {% endif %}
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="muted">No orders yet.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</section>
+{% empty %}
+<div class="panel">You have no stores yet. Open your first store above.</div>
+{% endfor %}
+{% endblock %}

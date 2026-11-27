@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Market{% endblock %} · Group 5 Market</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ground: #EEF2EC;      /* page background: pale sage */
+            --paper: #FFFFFF;       /* panels and cards */
+            --ink: #163A40;         /* text, header */
+            --ink-soft: #55706F;    /* secondary text */
+            --line: #D3DDD5;        /* borders */
+            --tag: #F2B33D;         /* price tag: the one loud colour */
+            --ok: #2E7D4F;
+            --bad: #B3261E;
+            --radius-s: 6px;
+            --radius-l: 14px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--ground);
+            color: var(--ink);
+            font: 400 16px/1.55 "Public Sans", system-ui, sans-serif;
+        }
+        h1, h2, h3 { font-family: "Bricolage Grotesque", "Public Sans", sans-serif; line-height: 1.15; margin: 0 0 .5em; }
+        h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.01em; }
+        h2 { font-size: 1.5rem; font-weight: 700; }
+        h3 { font-size: 1.15rem; font-weight: 500; }
+        a { color: var(--ink); }
+        a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid var(--tag); outline-offset: 2px;
+        }
+
+        /* Header */
+        .topbar { background: var(--ink); color: #fff; }
+        .topbar-inner {
+            max-width: 1200px; margin: 0 auto; padding: 14px 20px;
+            display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+        }
+        .brand { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 1.35rem; color: #fff; text-decoration: none; }
+        .brand span { color: var(--tag); }
+        .nav { display: flex; gap: 18px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+        .nav a { color: #DDEBE6; text-decoration: none; font-weight: 500; }
+        .nav a:hover, .nav a.current { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+        .who { color: #9DB9B2; font-size: .9rem; }
+
+        /* Page */
+        main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+        .lede { color: var(--ink-soft); margin-top: -.25em; }
+        .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 20px; }
+        .muted { color: var(--ink-soft); }
+
+        /* Messages */
+        .flash { border-radius: var(--radius-s); padding: 10px 14px; margin-bottom: 12px; font-weight: 500; }
+        .flash.ok { background: #E3F1E8; color: var(--ok); }
+        .flash.bad { background: #F8E3E1; color: var(--bad); }
+
+        /* Forms and buttons */
+        input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], select, textarea {
+            font: inherit; color: var(--ink); background: #fff;
+            border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px;
+        }
+        textarea { width: 100%; }
+        button, .button {
+            font: inherit; font-weight: 600; cursor: pointer;
+            background: var(--ink); color: #fff; border: 0; border-radius: var(--radius-s);
+            padding: 8px 14px; text-decoration: none; display: inline-block;
+        }
+        button:hover, .button:hover { background: #0F2B30; }
+        button.quiet, .button.quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+        button.quiet:hover, .button.quiet:hover { background: var(--ground); }
+        button.danger { background: transparent; color: var(--bad); border: 1px solid #E5B9B5; }
+        button.danger:hover { background: #F8E3E1; }
+        .inline { display: inline; }
+        label { font-weight: 500; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; background: var(--paper); }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+        th { font-weight: 600; color: var(--ink-soft); font-size: .9rem; background: #F6F8F5; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        .table-wrap { border: 1px solid var(--line); border-radius: var(--radius-l); overflow-x: auto; }
+
+        /* Status pills: colour encodes the order state */
+        .status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+        .status.Placed { background: #FFF1D6; color: #8A5A00; }
+        .status.Shipped { background: #DDEBF7; color: #1F4E79; }
+        .status.Delivered { background: #E3F1E8; color: var(--ok); }
+        .status.Cancelled { background: #EEE; color: #666; text-decoration: line-through; }
+        .status.inactive { background: #EEE; color: #666; }
+        .status.active { background: #E3F1E8; color: var(--ok); }
+
+        /* The price tag: the signature element of the market */
+        .tag {
+            position: relative; display: inline-block;
+            background: var(--tag); color: #3B2A00;
+            font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 1.15rem;
+            padding: 3px 12px 3px 22px; border-radius: 4px 8px 8px 4px;
+            clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+        }
+        .tag::before {
+            content: ""; position: absolute; left: 10px; top: 50%; width: 5px; height: 5px;
+            margin-top: -2.5px; border-radius: 50%; background: #FFF7E2;
+        }
+
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+        {% block extra_style %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/products/">Group 5 <span>Market</span></a>
+            <nav class="nav">
+                <a href="/products/" class="{% block nav_products %}{% endblock %}">Products</a>
+                {% if request.session.role == 'customer' %}
+                    <a href="/cart/" class="{% block nav_cart %}{% endblock %}">Cart</a>
+                    <a href="/orders/" class="{% block nav_orders %}{% endblock %}">My orders</a>
+                {% elif request.session.role == 'seller' %}
+                    <a href="/seller/" class="{% block nav_seller %}{% endblock %}">My stores</a>
+                {% elif request.session.role == 'admin' %}
+                    <a href="/reports/" class="{% block nav_reports %}{% endblock %}">Reports</a>
+                {% endif %}
+                {% if request.session.user_id %}
+                    <span class="who">{{ request.session.user_name }} ({{ request.session.role }})</span>
+                    <a href="/logout/">Log out</a>
+                {% else %}
+                    <a href="/login/">Log in</a>
+                    <a href="/register/">Register</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% for m in messages %}
+            <div class="flash {% if m.tags == 'error' %}bad{% else %}ok{% endif %}" role="status">{{ m }}</div>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Cart{% endblock %}
+{% block nav_cart %}current{% endblock %}
+
+{% block extra_style %}
+    .cart-layout { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+    .qty { display: flex; gap: 6px; align-items: center; }
+    .qty input { width: 4.5em; }
+    .warn { color: var(--bad); font-size: .85rem; }
+    .checkout { position: sticky; top: 20px; }
+    .checkout .total { display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700; margin-bottom: 14px; }
+    .checkout button { width: 100%; margin-top: 10px; }
+    @media (max-width: 860px) {
+        .cart-layout { grid-template-columns: 1fr; }
+        .checkout { position: static; }
+    }
+{% endblock %}
+
+{% block content %}
+<h1>Your cart</h1>
+
+{% if items %}
+<div class="cart-layout">
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Product</th><th>Store</th><th class="num">Price</th>
+                <th>Quantity</th><th class="num">Subtotal</th><th></th>
+            </tr>
+            {% for item in items %}
+            <tr>
+                <td>
+                    {{ item.1 }}
+                    {% if not item.7 %}<div class="warn">No longer available</div>
+                    {% elif item.4 > item.6 %}<div class="warn">Only {{ item.6 }} in stock</div>{% endif %}
+                </td>
+                <td>{{ item.2 }}</td>
+                <td class="num">${{ item.3 }}</td>
+                <td>
+                    <form class="qty" method="post" action="/cart/update/">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ item.0 }}">
+                        <input type="number" name="quantity" value="{{ item.4 }}" min="0" aria-label="Quantity of {{ item.1 }}">
+                        <button class="quiet" type="submit">Update</button>
+                    </form>
+                </td>
+                <td class="num">${{ item.5 }}</td>
+                <td>
+                    <form method="post" action="/cart/remove/">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ item.0 }}">
+                        <button class="danger" type="submit">Remove</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <aside class="checkout panel">
+        <div class="total"><span>Total</span><span>${{ total }}</span></div>
+        <p class="muted">Each store in your cart becomes a separate order. Items that cannot be ordered stay in your cart.</p>
+        <form method="post" action="/checkout/">
+            {% csrf_token %}
+            <label for="addr">Shipping address</label>
+            <textarea id="addr" name="shipping_address" rows="3" maxlength="255" required></textarea>
+            <button type="submit">Place order</button>
+        </form>
+    </aside>
+</div>
+{% else %}
+<div class="panel">
+    Your cart is empty. <a href="/products/">Browse products</a> to add something.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Products{% endblock %}
+{% block nav_products %}current{% endblock %}
+
+{% block extra_style %}
+    .shop-layout { display: grid; grid-template-columns: 1fr 320px; gap: 28px; align-items: start; }
+    .search { display: flex; gap: 8px; margin: 8px 0 24px; }
+    .search input { flex: 1; max-width: 420px; }
+    .stall { margin-bottom: 32px; }
+    .stall-name { border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .card {
+        background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-l);
+        padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card h3 { margin: 0; }
+    .stock { font-size: .9rem; color: var(--ink-soft); }
+    .stock.out { color: var(--bad); font-weight: 600; }
+    .card form { margin-top: auto; }
+    .card button { width: 100%; }
+
+    .cart-panel { position: sticky; top: 20px; }
+    .cart-panel h2 { font-size: 1.25rem; }
+    .cart-line { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .cart-line .name { font-weight: 500; }
+    .cart-line .meta { font-size: .85rem; color: var(--ink-soft); }
+    .cart-line .warn { font-size: .85rem; color: var(--bad); }
+    .cart-line .remove { background: none; border: 0; color: var(--ink-soft); padding: 0 4px; font-size: 1.3rem; line-height: 1; }
+    .cart-line .remove:hover { color: var(--bad); background: none; }
+    .cart-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; margin: 14px 0; }
+    .cart-panel .button { width: 100%; text-align: center; }
+
+    @media (max-width: 860px) {
+        .shop-layout { grid-template-columns: 1fr; }
+        .cart-panel { position: static; }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="shop-layout">
+    <section>
+        <h1>Products</h1>
+        <form class="search" method="get" action="/products/" role="search">
+            <input type="text" name="q" value="{{ keyword }}" placeholder="Search by product name" aria-label="Search by product name">
+            <button type="submit">Search</button>
+            {% if keyword %}<a class="button quiet" href="/products/">Clear</a>{% endif %}
+        </form>
+
+        {% regroup products by 3 as stalls %}
+        {% for stall in stalls %}
+        <div class="stall">
+            <h2 class="stall-name">{{ stall.grouper }}</h2>
+            <div class="cards">
+                {% for p in stall.list %}
+                <article class="card">
+                    <h3>{{ p.0 }}</h3>
+                    <div><span class="tag">${{ p.1 }}</span></div>
+                    {% if p.2 > 0 %}
+                        <div class="stock">{{ p.2 }} in stock</div>
+                    {% else %}
+                        <div class="stock out">Out of stock</div>
+                    {% endif %}
+                    {% if request.session.role == 'customer' and p.2 > 0 %}
+                    <form method="post" action="/cart/add/">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ p.4 }}">
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit">Add to cart</button>
+                    </form>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="panel">
+            {% if keyword %}
+                No products match "{{ keyword }}". Try a shorter word, or <a href="/products/">see all products</a>.
+            {% else %}
+                No products are on sale right now.
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+
+    <aside class="cart-panel panel" aria-label="Your cart">
+        {% if request.session.role == 'customer' %}
+            <h2>Your cart</h2>
+            {% for item in cart_items %}
+            <div class="cart-line">
+                <div>
+                    <div class="name">{{ item.1 }}</div>
+                    <div class="meta">{{ item.4 }} × ${{ item.3 }}, {{ item.2 }}</div>
+                    {% if not item.7 %}<div class="warn">No longer available</div>
+                    {% elif item.4 > item.6 %}<div class="warn">Only {{ item.6 }} in stock</div>{% endif %}
+                </div>
+                <form method="post" action="/cart/remove/">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ item.0 }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button class="remove" type="submit" aria-label="Remove {{ item.1 }}" title="Remove">×</button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="muted">Your cart is empty. Add something from the list.</p>
+            {% endfor %}
+            {% if cart_items %}
+                <div class="cart-total"><span>Total</span><span>${{ cart_total }}</span></div>
+                <a class="button" href="/cart/">Review cart and check out</a>
+            {% endif %}
+        {% elif request.session.role == 'seller' %}
+            <h2>Your stores</h2>
+            <p class="muted">Manage your products and ship orders.</p>
+            <a class="button" href="/seller/">Go to my stores</a>
+        {% elif request.session.role == 'admin' %}
+            <h2>Reports</h2>
+            <p class="muted">Sales, customers and best sellers across all stores.</p>
+            <a class="button" href="/reports/">Open reports</a>
+        {% else %}
+            <h2>Your cart</h2>
+            <p class="muted">Log in as a customer to add products to your cart.</p>
+            <a class="button" href="/login/">Log in</a>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

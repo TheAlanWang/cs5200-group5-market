@@ -1,0 +1,51 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}My orders{% endblock %}
+{% block nav_orders %}current{% endblock %}
+
+{% block extra_style %}
+    .order { margin-bottom: 18px; }
+    .order-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+    .order-head h2 { margin: 0; font-size: 1.25rem; }
+    .order-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; flex-wrap: wrap; gap: 10px; }
+    .order-foot strong { font-size: 1.1rem; }
+{% endblock %}
+
+{% block content %}
+<h1>My orders</h1>
+
+{% for order, items in order_rows %}
+<section class="order panel">
+    <div class="order-head">
+        <h2>Order #{{ order.0 }}, {{ order.2 }}</h2>
+        <span class="status {{ order.4 }}">{{ order.4 }}</span>
+        <span class="muted">{{ order.3|date:"M j, Y H:i" }}, checkout #{{ order.1 }}</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <tr><th>Product</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Line total</th></tr>
+            {% for name, quantity, unit_price, line_total in items %}
+            <tr>
+                <td>{{ name }}</td>
+                <td class="num">{{ quantity }}</td>
+                <td class="num">${{ unit_price }}</td>
+                <td class="num">${{ line_total }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    <div class="order-foot">
+        <strong>Total ${{ order.6 }} for {{ order.5 }} item(s)</strong>
+        {% if order.4 == 'Placed' %}
+        <form method="post" action="/orders/cancel/">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.0 }}">
+            <button class="danger" type="submit">Cancel order</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% empty %}
+<div class="panel">You have no orders yet. <a href="/products/">Start shopping</a>.</div>
+{% endfor %}
+{% endblock %}

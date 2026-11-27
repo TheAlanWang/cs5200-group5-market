@@ -1,0 +1,81 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Reports{% endblock %}
+{% block nav_reports %}current{% endblock %}
+
+{% block extra_style %}
+    .report-layout { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+    .report-list { display: flex; flex-direction: column; gap: 2px; padding: 10px; }
+    .report-list a { text-decoration: none; padding: 8px 10px; border-radius: var(--radius-s); }
+    .report-list a:hover { background: var(--ground); }
+    .report-list a.current { background: var(--ink); color: #fff; }
+    .report-list .group { font-size: 1rem; color: var(--ink-soft); margin: 12px 10px 4px; }
+    .report-list .group:first-child { margin-top: 2px; }
+    .params { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .count { color: var(--ink-soft); margin: 0 0 8px; }
+    .null { color: var(--ink-soft); font-style: italic; }
+    pre {
+        background: var(--ink); color: #DDEBE6; padding: 16px; border-radius: var(--radius-l);
+        overflow-x: auto; font-size: .85rem; line-height: 1.5;
+    }
+    .error { color: var(--bad); font-weight: 500; }
+    @media (max-width: 860px) { .report-layout { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<h1>Reports</h1>
+<div class="report-layout">
+    <nav class="report-list panel" aria-label="Reports">
+        {% for group, items in report_groups %}
+            <h3 class="group">{{ group }}</h3>
+            {% for k, title in items %}
+                <a href="/reports/?q={{ k }}" class="{% if k == key %}current{% endif %}">{{ title }}</a>
+            {% endfor %}
+        {% endfor %}
+    </nav>
+
+    <section>
+        <h2>{{ report.title }}</h2>
+        <p class="lede">{{ report.question }}</p>
+
+        {% if key == 'q5' %}
+        <form class="params" method="get" action="/reports/">
+            <input type="hidden" name="q" value="q5">
+            <label for="cust">Customer</label>
+            <select id="cust" name="customer_id">
+                {% for cid, name in customers %}
+                <option value="{{ cid }}" {% if cid|stringformat:"s" == customer_id %}selected{% endif %}>{{ cid }}, {{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Run</button>
+        </form>
+        {% elif key == 'q13' %}
+        <form class="params" method="get" action="/reports/">
+            <input type="hidden" name="q" value="q13">
+            <label for="start">From</label> <input id="start" type="date" name="start" value="{{ start }}">
+            <label for="end">to</label> <input id="end" type="date" name="end" value="{{ end }}">
+            <button type="submit">Run</button>
+        </form>
+        {% endif %}
+
+        {% if error %}
+            <p class="error" role="alert">{{ error }}</p>
+        {% else %}
+            <p class="count">{{ rows|length }} row{{ rows|length|pluralize }}</p>
+            <div class="table-wrap">
+                <table>
+                    <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+                    {% for row in rows %}
+                    <tr>{% for value in row %}<td>{% if value is None %}<span class="null">NULL</span>{% else %}{{ value }}{% endif %}</td>{% endfor %}</tr>
+                    {% empty %}
+                    <tr><td colspan="{{ columns|length }}" class="muted">The query returned no rows.</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        {% endif %}
+
+        <h3 style="margin-top: 28px;">SQL</h3>
+        <pre>{{ report.sql }}</pre>
+    </section>
+</div>
+{% endblock %}

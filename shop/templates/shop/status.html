@@ -1,0 +1,17 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Database status{% endblock %}
+
+{% block content %}
+<h1>Database status</h1>
+<p class="lede">Django is connected to MySQL on a GCP Compute Engine VM.</p>
+<div class="table-wrap" style="max-width: 640px;">
+    <table>
+        <tr><th>MySQL version</th><td>{{ db_version }}</td></tr>
+        <tr><th>Database</th><td>{{ db_name }}</td></tr>
+        <tr><th>Account (CURRENT_USER)</th><td>{{ db_user }}</td></tr>
+        <tr><th>Connection (USER)</th><td>{{ db_current_user }}</td></tr>
+    </table>
+</div>
+<p style="margin-top: 20px;"><a class="button" href="/products/">Go to the market</a></p>
+{% endblock %}
